@@ -21,6 +21,23 @@ const VERSION_TEXT_OTHER = [
     VERSION_TEXT_SELF[2]
 ] as const;
 
+/**
+ * Validate a list of member numbers received from another player.
+ * @returns A de-duplicated list, or null if the value is not an array of positive integers
+ */
+function SanitizeMemberNumberList(value: unknown): number[] | null
+{
+    if (!Array.isArray(value))
+    {
+        return null;
+    }
+    if (!value.every((entry) => typeof entry === "number" && Number.isSafeInteger(entry) && entry > 0))
+    {
+        return null;
+    }
+    return Array.from(new Set(value as number[]));
+}
+
 function ArraysEqual(arr1: any[], arr2: any[]): boolean
 {
     if (arr1.length !== arr2.length)
@@ -180,11 +197,16 @@ export class SettingsOtherModule extends Module
                                 }
                             }
                         }
-                        if (ownerOverride)
+                        // Sanitize the owner list since it comes from another player
+                        const pendingOwners = ownerOverride ? SanitizeMemberNumberList(ownerOverride.new) : null;
+                        if (ownerOverride && !pendingOwners)
+                        {
+                            console.warn(`MPA: ${sender.Nickname || sender.Name} (${sender.MemberNumber}) sent an invalid owner list, ignoring it.`);
+                        }
+                        if (pendingOwners)
                         {
                             // Owner changes
                             const previousOwners = ((originalSettings?.[ModuleTitle.Authority]?.newOwners?.owners as number[]) ?? []).sort();
-                            const pendingOwners: number[] = ownerOverride.new;
                             let ownerOutput = "";
 
                             // Owners added

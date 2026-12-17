@@ -1,3 +1,6 @@
+# 0.6.3
+- HTML fix
+
 # 0.6.2
 - Fix what BC broke and maintenance 
 
