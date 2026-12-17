@@ -5,7 +5,7 @@ import { SettingSync } from "../modules/dataSync";
 import { ModuleTitle } from "../modules/_module";
 import { MPA_VERSION } from "./constants";
 import { LevelSync } from "../modules/virtualPet";
-import { NotifyPlayer } from "./messaging";
+import { EscapeHTML, NotifyPlayerHTML } from "./messaging";
 import { LoadLocalStorage, ResetLocalStorage } from "./localStorage";
 
 const CHANGELOG_RAW_STABLE = "https://raw.githubusercontent.com/MayaTheFoxy/MPA/refs/heads/main/CHANGELOG.md";
@@ -50,10 +50,10 @@ async function FetchLatestChangelog(): Promise<void>
                     await Sleep(1000);
                     if (ChatRoomCharacter.length > 0)
                     {
-                        NotifyPlayer(`<b style='text-align:center;width:100%;display:block'>MPA Updated</b>
-Current MPA Version: ${MPA_VERSION}
+                        NotifyPlayerHTML(`<b style='text-align:center;width:100%;display:block'>MPA Updated</b>
+Current MPA Version: ${EscapeHTML(MPA_VERSION)}
 Changes from previous version:
-${changes}
+${EscapeHTML(changes)}
 <a href="${isStable ? CHANGELOG_STABLE : CHANGELOG_DEV}" target="_blank">See Full Changelog</a>`);
                         break;
                     }

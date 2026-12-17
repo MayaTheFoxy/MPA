@@ -72,12 +72,36 @@ export function SendEmote(content: string, target: Character | undefined = undef
 }
 
 /**
+ * Escape text so it is rendered literally when inserted into HTML.
+ * Use this for anything that did not originate in this codebase (names, nicknames, item descriptions, etc.)
+ */
+export function EscapeHTML(content: string): string
+{
+    return content
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+/**
+ * Display HTML to the local player only.
+ * Use NotifyPlayer if possible! Sanitize ALL input prior to passing into this function.
+ * Do not allow other player's text to be passed through this command.
+ */
+export function NotifyPlayerHTML(content: string, timeout?: number): void
+{
+    const darkTheme = Player.ChatSettings?.ColorTheme === "Dark" || Player.ChatSettings?.ColorTheme === "Dark2";
+    ChatRoomSendLocal(`<p style='background-color:#00c2ff;color:${darkTheme ? "white" : "black"};margin-bottom:0.25em;margin-top:0'>${content}</p>`, timeout);
+}
+
+/**
  * Display text to the local player only
  */
 export function NotifyPlayer(content: string, timeout?: number): void
 {
-    const darkTheme = Player.ChatSettings?.ColorTheme === "Dark" || Player.ChatSettings?.ColorTheme === "Dark2";
-    ChatRoomSendLocal(`<p style='background-color:#00c2ff;color:${darkTheme ? "white" : "black"};margin-bottom:0.25em;margin-top:0'>${content}</p>`, timeout);
+    NotifyPlayerHTML(EscapeHTML(content), timeout);
 }
 
 /**
