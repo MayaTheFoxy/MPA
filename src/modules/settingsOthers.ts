@@ -138,9 +138,11 @@ export class SettingsOtherModule extends Module
                     const vpEnabled = Player.MPA[ModuleTitle.VirtualPet].enabled;
                     const differences = ObjectDifferences(Player.MPA, content.settings);
                     // Don't change any private records from incoming sources
+                    // Another player on an older version may be missing a module and as a result wouldn't send it,
+                    // so don't treat a missing module as changed
                     Object.keys(differences).forEach((moduleTitle) =>
                     {
-                        if (!ModuleIsPublic(moduleTitle as ModuleTitle))
+                        if (!ModuleIsPublic(moduleTitle as ModuleTitle) || !(moduleTitle in content.settings))
                         {
                             delete differences[moduleTitle];
                         }
