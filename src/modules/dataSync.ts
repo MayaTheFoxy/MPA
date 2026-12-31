@@ -2,6 +2,55 @@
 import { HookFunction } from "@/util/sdk";
 import { Module, ModuleIsPublic, ModuleTitle } from "@/modules/_module";
 import { FindCharacterInRoom, GetMPAMessageFromChat, HookedMessage, hookedMessages, MPAMessageContent, SendMPAMessage } from "@/util/messaging";
+import { settings as registeredSettings } from "@/util/registerModules";
+
+// Only accept categories and records that are part of MPA's own settings
+
+/**
+ * Check that a category received from another player is a known, public module
+ */
+function IsSyncableCategory(category: unknown): category is ModuleTitle
+{
+    return (Object.values(ModuleTitle) as unknown[]).includes(category)
+      && ModuleIsPublic(category as ModuleTitle);
+}
+
+/**
+ * Check that a record received from another player is a registered setting of the category
+ * @param category - Must already be validated with IsSyncableCategory
+ */
+function IsSyncableRecord(category: ModuleTitle, record: unknown): record is string
+{
+    // Only read when a message is received, after RegisterModules has filled in the settings
+    return typeof record === "string" && Object.hasOwn(registeredSettings[category] ?? {}, record);
+}
+
+/**
+ * Copy only the known, public parts of the settings received from another player
+ */
+function SanitizeSettings(settings: object): MPARecords
+{
+    const sanitized = {} as MPARecords;
+    for (const [category, value] of Object.entries(settings))
+    {
+        if (IsSyncableCategory(category))
+        {
+            sanitized[category] = value;
+        }
+    }
+
+    // Not modules, but are part of the synced data
+    const { version, lastOnline } = settings as Partial<MPARecords>;
+    if (typeof version === "string")
+    {
+        sanitized.version = version;
+    }
+    if (typeof lastOnline === "number")
+    {
+        sanitized.lastOnline = lastOnline;
+    }
+    return sanitized;
+}
 
 /**
  * Sync all of your current settings with everyone else
@@ -102,7 +151,11 @@ export class DataSyncModule extends Module
                     {
                         return;
                     }
-                    sender.MPA = content.settings;
+                    if (!content.settings || typeof content.settings !== "object")
+                    {
+                        return;
+                    }
+                    sender.MPA = SanitizeSettings(content.settings);
                     if (content.reply)
                     {
                         SettingSync(false, sender.MemberNumber);
@@ -114,6 +167,10 @@ export class DataSyncModule extends Module
                 action: function (sender: Character, content: MPAMessageContent): void
                 {
                     if (sender.MemberNumber === Player.MemberNumber)
+                    {
+                        return;
+                    }
+                    if (!IsSyncableCategory(content.category))
                     {
                         return;
                     }
@@ -135,11 +192,19 @@ export class DataSyncModule extends Module
                     {
                         return;
                     }
+                    if (!Array.isArray(content.records))
+                    {
+                        return;
+                    }
                     for (const record of content.records as TransmitRecords)
                     {
+                        if (!IsSyncableCategory(record?.category) || !IsSyncableRecord(record.category, record.record))
+                        {
+                            continue;
+                        }
                         if (!sender?.MPA?.[record.category])
                         {
-                            CategorySync(content.category, sender.MemberNumber);
+                            CategorySync(record.category, sender.MemberNumber);
                         }
                         else
                         {
